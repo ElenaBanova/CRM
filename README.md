@@ -168,7 +168,7 @@ A Postman collection is available in [`backend/postman/`](backend/postman/).
 
 ## Roles & Access Control
 
-- **admin** — manages users (create, update, role changes, block/unblock), generates account-activation and password-recovery links, and has unrestricted access to orders and groups.
+- **admin** — manages users (create, update, role changes, block/unblock), generates account-activation and password-recovery links, views all orders and manages groups. An admin has no special rights over orders: like any other user, an admin cannot update or comment on an order assigned to another manager (`403`).
 - **manager** — works orders. A new order (status `New` or empty) is not assigned to anyone. It moves to `In work` and is assigned to a manager only when that manager actually changes one of its fields or leaves a comment; from then on, only that manager can update or comment on it. Moving an assigned order back to `New` releases it.
 
 ## Error Handling & Blocked Accounts

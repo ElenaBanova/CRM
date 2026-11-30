@@ -1064,7 +1064,7 @@ export const openApiDocument: OpenAPIV3.Document = {
         summary:
           "Update an order (restricted to the assigned manager, if one is set)",
         description:
-          "Status and manager rules: an order with status `New` (or no status) stays unassigned. It becomes `In work` and is assigned to the current manager only if at least one field actually changes. Setting the status back to `New` clears the manager.",
+          "Status and manager rules: an order with status `New` (or no status) stays unassigned. It becomes `In work` and is assigned to the current manager only if at least one field actually changes. Setting the status back to `New` clears the manager. If the order is assigned to another manager, the request is rejected with `403` — this applies to admins too.",
         security: [{ bearerAuth: [] }],
         parameters: [idParam],
         requestBody: {
@@ -1087,7 +1087,7 @@ export const openApiDocument: OpenAPIV3.Document = {
           "400": errorResponses.BadRequest,
           "401": errorResponses.Unauthorized,
           "403": errorWith(
-            'Not allowed: blocked account, or "Order is assigned to another manager".',
+            'Account is blocked, or the order is assigned to another manager ("No has permission"). Applies to admins too.',
           ),
           "404": errorResponses.NotFound,
         },
@@ -1097,7 +1097,7 @@ export const openApiDocument: OpenAPIV3.Document = {
         summary:
           "Add a comment to an order (restricted to the assigned manager, if one is set)",
         description:
-          'Note the path: this is "POST /orders/{id}", not "/orders/{id}/comments" — it creates a comment on the order identified by {id}. The first comment on a `New` order moves it to `In work` and assigns it to the commenter.',
+          'Note the path: this is "POST /orders/{id}", not "/orders/{id}/comments" — it creates a comment on the order identified by {id}. The first comment on a `New` order moves it to `In work` and assigns it to the commenter. If the order is assigned to another manager, the request is rejected with `403` — this applies to admins too.',
         security: [{ bearerAuth: [] }],
         parameters: [idParam],
         requestBody: {
@@ -1120,7 +1120,7 @@ export const openApiDocument: OpenAPIV3.Document = {
           "400": errorResponses.BadRequest,
           "401": errorResponses.Unauthorized,
           "403": errorWith(
-            'Not allowed: blocked account, or "Order is assigned to another manager".',
+            'Account is blocked, or the order is assigned to another manager ("No has permission"). Applies to admins too.',
           ),
           "404": errorResponses.NotFound,
         },

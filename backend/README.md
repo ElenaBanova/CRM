@@ -144,13 +144,13 @@ Middleware chain (file `src/middlewares/auth.middleware.ts`):
     - `"Invalid email or password"` — wrong credentials **or** an account that has not been activated yet (the same message on purpose, so the API does not reveal whether such an account exists);
     - `"Invalid or expired token"` — an activation/recovery link that has already been used, has expired, or is invalid. These links are one-time: they are signed with the user's current password hash, so setting a password invalidates the link (`"Invalid or expired link"` if the link cannot be parsed at all).
 3. `isAdmin` — used wherever the `admin` role specifically is required.
-4. `managerValid` (orders only; `PATCH /orders/:id` and `POST /orders/:id`) — if an order is already assigned to a manager, only that manager can edit it or comment on it; anyone else gets `403 "No has permission"`. An unassigned order (status `New` or empty) belongs to nobody: the first manager who actually changes one of its fields or leaves a comment claims it (status becomes `In work`). The same ownership rule is also enforced in the service layer (`OrderService.assertCanModify`, `403 "Order is assigned to another manager"`).
+4. `managerValid` (orders only; `PATCH /orders/:id` and `POST /orders/:id`) — if an order is already assigned to a manager, only that manager can edit it or comment on it; anyone else gets `403 "No has permission"`. An unassigned order (status `New` or empty) belongs to nobody: the first manager who actually changes one of its fields or leaves a comment claims it (status becomes `In work`). The same ownership rule is also enforced in the service layer (`OrderService.assertCanModify`, `403 "Order is assigned to another manager"`). This rule applies to all roles: an admin cannot modify another manager's order either.
 
 Two roles (`src/enums/role.enum.ts`):
 
 | Role | Can do |
 | --- | --- |
-| `admin` | create/update users, change roles, block/unblock accounts, generate activation and password-recovery links, work with any order or group without restriction |
+| `admin` | create/update users, change roles, block/unblock accounts, generate activation and password-recovery links, view all orders, manage groups. Cannot update or comment on an order assigned to another manager (the ownership rule applies to admins too) |
 | `manager` | work with orders (view, claim, comment, update status) within the restrictions described above |
 
 ## Swagger — Interactive API Documentation
