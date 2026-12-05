@@ -17,19 +17,17 @@ class CommentService {
     const order = await orderService.getById(commentNew._idOrder);
     orderService.assertCanModify(order, commentNew._userId);
 
-    const comment = await commentRepository.create(commentNew);
-
-    if (!order.status || order.status === StatusOrdersEnum.NEW) {
-      await orderService.updateById(
-        comment._idOrder,
-        {
-          status: StatusOrdersEnum.IN_WORK,
-        },
-        comment._userId,
+    if (!order.manager) {
+      await orderService.claim(
+        commentNew._idOrder,
+        commentNew._userId,
+        !order.status || order.status === StatusOrdersEnum.NEW
+          ? { status: StatusOrdersEnum.IN_WORK }
+          : {},
       );
     }
 
-    return comment;
+    return await commentRepository.create(commentNew);
   }
 }
 

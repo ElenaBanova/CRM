@@ -23,8 +23,8 @@ export class OrderValidator {
   private static status = joi
     .string()
     .valid(...Object.values(StatusOrdersEnum));
-  private static sum = joi.number().max(500000);
-  private static already_paid = joi.number().max(500000);
+  private static sum = joi.number().min(0).max(500000);
+  private static already_paid = joi.number().min(0).max(500000);
   private static utm = joi.string();
   private static msg = joi.string().max(30);
 
@@ -62,16 +62,16 @@ export class OrderValidator {
   public static query = joi.object({
     pageSize: joi.number().min(1).default(25),
     page: joi.number().min(1).default(1),
-    name: joi.string().trim(),
-    surname: joi.string().trim(),
-    email: joi.string().trim(),
-    phone: joi.string().trim(),
+    name: joi.string().trim().allow(""),
+    surname: joi.string().trim().allow(""),
+    email: joi.string().trim().allow(""),
+    phone: joi.string().trim().allow(""),
     age: joi.number(),
     course: this.course,
     course_format: this.course_format,
     course_type: this.course_type,
     status: this.status,
-    group: joi.string().trim(),
+    group: joi.string().trim().allow(""),
     manager: joi
       .string()
       .trim()
@@ -90,16 +90,16 @@ export class OrderValidator {
   });
 
   public static queryExcel = joi.object({
-    name: joi.string().trim(),
-    surname: joi.string().trim(),
-    email: joi.string().trim(),
-    phone: joi.string().trim(),
+    name: joi.string().trim().allow(""),
+    surname: joi.string().trim().allow(""),
+    email: joi.string().trim().allow(""),
+    phone: joi.string().trim().allow(""),
     age: joi.number(),
     course: this.course,
     course_format: this.course_format,
     course_type: this.course_type,
     status: this.status,
-    group: joi.string().trim(),
+    group: joi.string().trim().allow(""),
     manager: joi
       .string()
       .trim()

@@ -2,7 +2,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    height: 13vh;
+    min-height: 13vh;
     background: #76b852;
     padding: 25px;
     color: white;

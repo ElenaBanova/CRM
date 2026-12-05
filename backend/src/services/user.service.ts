@@ -55,14 +55,21 @@ class UserService {
       throw new ApiError("User not found", StatusCodesEnum.NOT_FOUND);
     }
 
+    if (user.email && user.email !== userInDb.email) {
+      await this.isEmailUnique(user.email, id);
+    }
+
     return await userRepository.updateById(id, user);
   }
 
-  public async isEmailUnique(email: string): Promise<void> {
+  public async isEmailUnique(email: string, exceptId?: string): Promise<void> {
     const user = await userRepository.getByEmail(email);
 
-    if (user) {
-      throw new ApiError("User is already exists", StatusCodesEnum.BAD_REQUEST);
+    if (user && String(user._id) !== String(exceptId)) {
+      throw new ApiError(
+        "A user with this email already exists",
+        StatusCodesEnum.BAD_REQUEST,
+      );
     }
   }
 

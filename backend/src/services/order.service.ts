@@ -112,16 +112,14 @@ class OrderService {
         orderNew.status === null ||
         orderNew.status === StatusOrdersEnum.NEW
       ) {
-        return await orderRepository.updateById(id, {
+        return await this.claim(id, userId, {
           ...orderNew,
           status: StatusOrdersEnum.IN_WORK,
-          manager: userId,
         });
       } else {
-        return await orderRepository.updateById(id, {
+        return await this.claim(id, userId, {
           ...orderNew,
           status: orderNew.status ?? StatusOrdersEnum.IN_WORK,
-          manager: userId,
         });
       }
     }
@@ -168,6 +166,21 @@ class OrderService {
         StatusCodesEnum.FORBIDDEN,
       );
     }
+  }
+
+  public async claim(
+    id: string,
+    userId: string,
+    data: IOrderUpdate,
+  ): Promise<IOrder> {
+    const order = await orderRepository.claimById(id, userId, data);
+    if (!order) {
+      throw new ApiError(
+        "Order is assigned to another manager",
+        StatusCodesEnum.FORBIDDEN,
+      );
+    }
+    return order;
   }
 }
 

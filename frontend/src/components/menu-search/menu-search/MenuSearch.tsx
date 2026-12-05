@@ -1,6 +1,6 @@
 "use client"
 
-import React, {FC, useCallback, useEffect, useState, useTransition} from "react";
+import React, {FC, useCallback, useEffect, useRef, useState, useTransition} from "react";
 import {courses, formats, statuses, types} from "@/constants/options-search";
 import {IGroup} from "@/interfaces/IGroup";
 import {useRouter, useSearchParams} from "next/navigation";
@@ -27,6 +27,7 @@ const MenuSearch: FC<Props> = ({groups, query, userId}) => {
     const router = useRouter();
     const searchParams = useSearchParams();
     const params = new URLSearchParams(searchParams);
+    const pendingParams = useRef<Record<string, string>>({});
     const [isChecked, setIsChecked] = useState(false);
     const [inputValues, setInputValue] = useState({
         name: searchParams.get('name') || '',
@@ -133,21 +134,41 @@ const MenuSearch: FC<Props> = ({groups, query, userId}) => {
         }
     }
 
-    const handleInput = useDebouncedCallback((key: string, value: string) => {
-        const prevValue = searchParams.get(key) as string;
+    const flushParams = useDebouncedCallback(() => {
+        const next = new URLSearchParams(window.location.search);
 
-        if (prevValue?.length > 0 && value === '') {
-            params.delete(key);
-        } else {
-            if (value === '') {
-                params.delete(key);
+        for (const [key, value] of Object.entries(pendingParams.current)) {
+            const trimmed = value.trim();
+            if (trimmed === '') {
+                next.delete(key);
             } else {
-                params.set(key, value);
+                next.set(key, trimmed);
             }
         }
 
-        router.push(`${urls.orders}?${params.toString()}`);
-    }, 300)
+        pendingParams.current = {};
+        router.push(`${urls.orders}?${next.toString()}`);
+    }, 300);
+
+    const handleInput = (key: string, value: string) => {
+        pendingParams.current[key] = value;
+        flushParams();
+    };
+    // const handleInput = useDebouncedCallback((key: string, value: string) => {
+    //     const prevValue = searchParams.get(key) as string;
+    //
+    //     if (prevValue?.length > 0 && value === '') {
+    //         params.delete(key);
+    //     } else {
+    //         if (value === '') {
+    //             params.delete(key);
+    //         } else {
+    //             params.set(key, value);
+    //         }
+    //     }
+    //
+    //     router.push(`${urls.orders}?${params.toString()}`);
+    // }, 300)
 
     const handleCheckbox = useCallback((key: string, value: string) => {
 

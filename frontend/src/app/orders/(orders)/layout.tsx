@@ -15,10 +15,10 @@ const AuthLayout = async ({children}: Props) => {
     const {name, role} = await authService.meServer();
 
     return (
-        <>
+        <div className="app-shell">
             <MenuNavigation name={name} role={role}/>
             {children}
-        </>
+        </div>
     );
 }
 

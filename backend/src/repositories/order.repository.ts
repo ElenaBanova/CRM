@@ -11,9 +11,23 @@ import {
 import { Order } from "../models/order.model";
 
 class OrderRepository {
+  private readonly lookupSortFields: Record<string, string> = {
+    group: "groupName",
+    manager: "managerInfo",
+  };
+
+  private isLookupSort(order: string = "-_id"): boolean {
+    const field = order.startsWith("-") ? order.slice(1) : order;
+    return Object.prototype.hasOwnProperty.call(this.lookupSortFields, field);
+  }
+
   private sortStage(order: string = "-_id"): Record<string, 1 | -1> {
     const desc = order.startsWith("-");
-    return { [desc ? order.slice(1) : order]: desc ? -1 : 1 };
+    const field = desc ? order.slice(1) : order;
+    const key = this.lookupSortFields[field] ?? field;
+    const dir = desc ? -1 : 1;
+
+    return key === "_id" ? { _id: dir } : { [key]: dir, _id: 1 };
   }
 
   private lookups = [
@@ -119,6 +133,8 @@ class OrderRepository {
       }
     }
 
+    const lookupFirst = this.isLookupSort(query.order);
+
     const [result] = await Order.aggregate([
       {
         $setWindowFields: {
@@ -127,13 +143,14 @@ class OrderRepository {
         },
       },
       { $match: filterObject },
+      ...(lookupFirst ? this.lookups : []),
       { $sort: this.sortStage(query.order) },
       {
         $facet: {
           data: [
             { $skip: skip },
             { $limit: Number(query.pageSize) },
-            ...this.lookups,
+            ...(lookupFirst ? [] : this.lookups),
           ],
           total: [{ $count: "count" }],
         },
@@ -229,6 +246,8 @@ class OrderRepository {
       }
     }
 
+    const lookupFirst = this.isLookupSort(query.order);
+
     return Order.aggregate<IOrderWithIndex>([
       {
         $setWindowFields: {
@@ -237,7 +256,9 @@ class OrderRepository {
         },
       },
       { $match: filterObjectExcel },
+      ...(lookupFirst ? this.lookups : []),
       { $sort: this.sortStage(query.order) },
+      ...(lookupFirst ? [] : this.lookups),
       ...this.lookups,
     ]).exec();
   }
@@ -252,6 +273,17 @@ class OrderRepository {
 
   public updateById(id: string, order: IOrderUpdate): Promise<IOrder> {
     return Order.findByIdAndUpdate(id, order, { new: true });
+  }
+  public claimById(
+    id: string,
+    userId: string,
+    data: IOrderUpdate,
+  ): Promise<IOrder | null> {
+    return Order.findOneAndUpdate(
+      { _id: id, $or: [{ manager: null }, { manager: userId }] },
+      { ...data, manager: userId },
+      { new: true },
+    );
   }
 }
 

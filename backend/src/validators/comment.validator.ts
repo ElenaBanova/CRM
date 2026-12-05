@@ -1,9 +1,7 @@
 import joi from "joi";
 
-import { RegexEnum } from "../enums/regex.enum";
-
 export class CommentValidator {
-  private static comment = joi.string().regex(RegexEnum.COMMENT);
+  private static comment = joi.string().trim().min(1).max(100);
 
   public static create = joi.object({
     comment: this.comment.required(),

@@ -10,14 +10,19 @@ import {groupService} from "@/api-services/group.api";
 import {IOrderQuery} from "@/interfaces/IOrderQuery";
 
 const OrdersPage = async ({searchParams}: { searchParams: Promise<SearchParams> }) => {
+    const clean = (value: string | string[] | undefined) => {
+        const text = Array.isArray(value) ? value[0] : value;
+        return text?.trim() || undefined;
+    };
+
         const params = await searchParams;
         const page = params.page || '1';
         const order = params.order || '-_id';
-        const name = params.name;
-        const surname = params.surname;
-        const email = params.email;
-        const phone = params.phone;
-        const age = params.age;
+        const name = clean(params.name);
+        const surname = clean(params.surname);
+        const email = clean(params.email);
+        const phone = clean(params.phone);
+        const age = clean(params.age);
         const course = params.course;
         const course_format = params.course_format;
         const course_type = params.course_type;

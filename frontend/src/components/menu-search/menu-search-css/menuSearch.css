@@ -1,5 +1,5 @@
 .menu-search {
-    height: 13vh;
+    min-height: 13vh;
     padding: 10px;
     gap: 1%;
     display: flex;
@@ -7,15 +7,19 @@
 }
 
 .menu-search-input {
-    width: 90%;
+    flex: 1;
+    min-width: 0;
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     grid-template-rows: repeat(2, 1fr);
     grid-column-gap: 10px;
     grid-row-gap: 5px;
 }
 
 .search-input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     height: 50px;
     background-color: #ededed;
     padding: 10px;
@@ -31,7 +35,7 @@
 }
 
 .search-right-block {
-    width: 9%;
+    flex: 0 0 auto;
     display: flex;
     flex-direction: row;
     gap: 7px;
@@ -50,6 +54,7 @@
     flex-direction: column;
     gap: 5px;
     position: absolute;
+    z-index: 10;
 }
 
 .input-open-click {
@@ -63,6 +68,7 @@
 }
 
 button.excel, button.no-filter, button.refresh {
+    flex: 0 0 auto;
     width: 40px;
     height: 60px;
     background-color: #43a047;

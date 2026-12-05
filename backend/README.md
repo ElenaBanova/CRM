@@ -198,6 +198,7 @@ Base URL without Docker: `http://localhost:<PORT>` (routes are mounted with no `
 | PATCH | `/users/:id/role-update` | admin only | — (toggles role admin ⇄ manager) |
 | PATCH | `/users/:id/:action` | admin only, can't block yourself | — (`:action` is `ban` or `unban`; sets the `blockUser` flag accordingly) |
 
+> Email must be unique: `POST /users` and `PATCH /users/:id` return `400 "A user with this email already exists"` if the email is already taken. In the admin panel this is shown as "A manager with this email already exists."
 > `GET /users` is paginated (`page`, `pageSize` query parameters). The response has the shape `{ totalItems, totalPages, prevPage, nextPage, data, totalStatistic }`, default `pageSize` is `10`. The current admin is always returned first on the first page; the remaining users follow in descending `_id` order. Each user also includes:
 > - `rowNumber` — the user's sequential number (based on creation order, stays the same regardless of the page);
 > - `lastLogin` — date of the user's most recent login (`null` if they have never logged in);
@@ -214,6 +215,7 @@ Base URL without Docker: `http://localhost:<PORT>` (routes are mounted with no `
 | GET | `/groups/:id` | — |
 
 > `POST /groups` returns `400 "Group already exists"` if a group with that name exists.
+> The group `name` is trimmed before validation; a whitespace-only name is rejected with `400`.
 
 ### Orders + Comments (`/orders`) — all require an access token, except `POST /orders`
 
@@ -225,11 +227,15 @@ Base URL without Docker: `http://localhost:<PORT>` (routes are mounted with no `
 | GET | `/orders/:id` | authenticated | a single order |
 | PATCH | `/orders/:id` | the assigned manager (or any manager, if the order is unassigned) | updates order fields. An unassigned order is claimed (`In work`, assigned to you) only when at least one field actually changes; setting the status back to `New` releases it |
 | GET | `/orders/:id/comments` | authenticated | list of comments on the order |
-| POST | `/orders/:id` | the assigned manager (or any manager, if the order is unassigned) | **creates a comment**, not an update. The first comment on an unassigned `New` order claims it (status `In work`) |
+| POST | `/orders/:id` | the assigned manager (or any manager, if the order is unassigned) | **creates a comment**, not an update. The first comment on an unassigned `New` order claims it (status `In work`). The comment is trimmed, must be 1–100 characters; a whitespace-only comment is rejected with `400` |
 
 Query parameters for `GET /orders` and `GET /orders/excel`: `pageSize`, `page` (only for `/orders`), `name`, `surname`, `email`, `phone`, `age`, `course`, `course_format`, `course_type`, `status`, `group` (group name), `manager`, `dateFrom`, `dateTo`, `order` (sort field, see `OrderQueryOrderEnum` below; prefix with `-` for descending order, e.g. `-created_at`).
 
+Sorting by `group` and `manager` is done by the group name and the manager's full name (as shown in the UI), not by their ids.
+
 `dateFrom` / `dateTo` are ISO dates (a `created_at` range). Every order in the response also includes `managerInfo` (the assigned manager's full name, empty if unassigned) and `groupName` (empty if no group), so the client does not need extra requests to resolve them.
+
+Numeric order fields are validated on `POST /orders` and `PATCH /orders/:id`: `sum` and `already_paid` must be between `0` and `500000`, and `age` between `2` and `100`. Negative values are rejected with `400`.
 
 ## Enum Reference (Allowed Values)
 

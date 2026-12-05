@@ -1,13 +1,19 @@
 .orders-table {
     width: 100%;
     border-collapse: collapse;
-    height: 68vh;
 }
 
-/*.order-edit-page {*/
-/*    display: flex;*/
-/*    justify-content: center;*/
-/*    align-content: center;*/
-/*    width: 100%;*/
-/*    background-color: rgba(0, 0, 0, 0.2);*/
-/*}*/
+.orders-page {
+    display: flex;
+    flex-direction: column;
+    min-height: 87vh;
+}
+
+.orders-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.pagination-page {
+    margin-top: auto;
+}

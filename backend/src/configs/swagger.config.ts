@@ -261,7 +261,7 @@ const orderQueryParameters: OpenAPIV3.ParameterObject[] = [
     in: "query",
     schema: { type: "string" },
     description:
-      'Sort field, one of the OrderQueryOrderEnum values (`_id`, `name`, `surname`, `email`, `phone`, `age`, `course`, `course_format`, `course_type`, `status`, `sum`, `already_paid`, `created_at`, `group`, `manager`). Prefix with "-" for descending order, e.g. "-created_at".',
+      'Sort field, one of the OrderQueryOrderEnum values (`_id`, `name`, `surname`, `email`, `phone`, `age`, `course`, `course_format`, `course_type`, `status`, `sum`, `already_paid`, `created_at`, `group`, `manager`). Prefix with "-" for descending order, e.g. "-created_at". Sorting by `group` is done by the group name and sorting by `manager` by the manager full name (as shown in the UI), not by their ids.',
   },
   {
     name: "dateFrom",
@@ -443,7 +443,13 @@ export const openApiDocument: OpenAPIV3.Document = {
       GroupCreateRequest: {
         type: "object",
         properties: {
-          name: { type: "string", minLength: 2, maxLength: 10 },
+          name: {
+            type: "string",
+            minLength: 2,
+            maxLength: 10,
+            description:
+              "Leading and trailing spaces are removed. A name that is empty or consists only of spaces is rejected with 400.",
+          },
         },
         required: ["name"],
       },
@@ -461,8 +467,8 @@ export const openApiDocument: OpenAPIV3.Document = {
           course: { $ref: "#/components/schemas/CoursesEnum" },
           course_format: { $ref: "#/components/schemas/FormatCoursesEnum" },
           course_type: { $ref: "#/components/schemas/TypeCoursesEnum" },
-          sum: { type: "number", maximum: 500000 },
-          already_paid: { type: "number", maximum: 500000 },
+          sum: { type: "number", minimum: 0, maximum: 500000 },
+          already_paid: { type: "number", minimum: 0, maximum: 500000 },
           utm: { type: "string" },
           msg: { type: "string", maxLength: 30 },
           status: { $ref: "#/components/schemas/StatusOrdersEnum" },
@@ -479,8 +485,8 @@ export const openApiDocument: OpenAPIV3.Document = {
           course: { $ref: "#/components/schemas/CoursesEnum" },
           course_format: { $ref: "#/components/schemas/FormatCoursesEnum" },
           course_type: { $ref: "#/components/schemas/TypeCoursesEnum" },
-          sum: { type: "number" },
-          already_paid: { type: "number" },
+          sum: { type: "number", minimum: 0, maximum: 500000 },
+          already_paid: { type: "number", minimum: 0, maximum: 500000 },
           status: { $ref: "#/components/schemas/StatusOrdersEnum" },
           group: {
             type: "string",
@@ -492,7 +498,13 @@ export const openApiDocument: OpenAPIV3.Document = {
       CommentCreateRequest: {
         type: "object",
         properties: {
-          comment: { type: "string", minLength: 1, maxLength: 100 },
+          comment: {
+            type: "string",
+            minLength: 1,
+            maxLength: 100,
+            description:
+              "Leading and trailing spaces are removed. A comment that is empty or consists only of spaces is rejected with 400.",
+          },
         },
         required: ["comment"],
       },
@@ -769,7 +781,9 @@ export const openApiDocument: OpenAPIV3.Document = {
               },
             },
           },
-          "400": errorResponses.BadRequest,
+          "400": errorWith(
+            'Invalid body, or a user with this email already exists ("A user with this email already exists").',
+          ),
           "401": errorResponses.Unauthorized,
           "403": errorResponses.Forbidden,
         },
@@ -818,7 +832,9 @@ export const openApiDocument: OpenAPIV3.Document = {
               },
             },
           },
-          "400": errorResponses.BadRequest,
+          "400": errorWith(
+            'Invalid body or id, or the new email is already taken by another user ("A user with this email already exists").',
+          ),
           "401": errorResponses.Unauthorized,
           "403": errorResponses.Forbidden,
           "404": errorResponses.NotFound,

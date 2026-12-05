@@ -24,17 +24,17 @@ export const orderValidatorSchema = Joi.object({
     email: Joi.string().email().messages({
         "string.email": 'Must be a valid email'
     }),
-    phone: Joi.string().regex(/(?:([+]\d{1,4})[-.\s]?)?(?:[(](\d{1,3})[)][-.\s]?)?(\d{1,4})[-.\s]?(\d{1,4})[-.\s]?(\d{1,9})$/).messages({
+    phone: Joi.string().regex(/^(?=(?:\D*\d){7,15}\D*$)\+?[\d\s().-]+$/).messages({
         'string.pattern.base': 'Must be a valid phone'
     }),
     age: Joi.number().min(2).max(100).messages({
         'number.min': 'Minimum age: 2 years',
         'number.max': 'Maximum age: 100 years',
     }),
-    sum: Joi.number().max(500000).messages({
+    sum: Joi.number().min(0).max(500000).messages({
         'string.max': 'Maximum sum: 500000',
     }),
-    already_paid: Joi.number().max(500000).messages({
+    already_paid: Joi.number().min(0).max(500000).messages({
         'string.max': 'Maximum already paid: 500000',
     }),
 })

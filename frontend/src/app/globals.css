@@ -1,1 +1,5 @@
 @import "tailwindcss";
+
+.app-shell {
+    min-width: 1254px;
+}

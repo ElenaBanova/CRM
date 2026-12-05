@@ -48,11 +48,39 @@ const seed = async () => {
       const types = Object.values(TypeCoursesEnum);
       const statuses = [null, StatusOrdersEnum.NEW];
 
+      const firstNames = [
+        "Ivan",
+        "Olena",
+        "Petro",
+        "Maria",
+        "Andrii",
+        "Sofia",
+        "Dmytro",
+        "Anna",
+        "Oleksandr",
+        "Iryna",
+      ];
+      const lastNames = [
+        "Shevchenko",
+        "Kovalenko",
+        "Bondarenko",
+        "Tkachenko",
+        "Kravchenko",
+        "Melnyk",
+        "Boyko",
+        "Lysenko",
+        "Savchenko",
+        "Moroz",
+      ];
+
       const orders = Array.from({ length: 60 }, (_, i) => ({
-        name: `Test${i + 1}`,
-        surname: `User${i + 1}`,
+        name: firstNames[i % firstNames.length],
+        surname:
+          lastNames[
+            (i * 3 + Math.floor(i / lastNames.length)) % lastNames.length
+          ],
         email: `test${i + 1}@example.com`,
-        phone: `38050000${String(i).padStart(4, "0")}`,
+        phone: `+38050${String(i).padStart(7, "0")}`,
         age: 18 + (i % 30),
         course: courses[i % courses.length],
         course_format: formats[i % formats.length],

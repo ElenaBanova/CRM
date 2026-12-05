@@ -27,6 +27,7 @@ const managerCreate = async (prevState: unknown, formData: FormData) => {
     } catch (e) {
         if (isRedirectError(e)) throw e;
 
+        const err = e as AxiosError<{ message?: string }>;
         const status = (e as AxiosError).response?.status;
 
         if (!status || status >= 500) {
@@ -35,6 +36,10 @@ const managerCreate = async (prevState: unknown, formData: FormData) => {
                 values: data,
                 success: false,
             };
+        }
+
+        if (status === 400 && err.response?.data?.message?.includes("already exists")) {
+            return {error: "A manager with this email already exists.", values: data, success: false};
         }
 
         return {error: 'Unable to save changes, data entered incorrectly.', values: data, success: false};

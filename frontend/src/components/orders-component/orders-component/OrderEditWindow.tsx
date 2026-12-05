@@ -222,8 +222,7 @@ const OrderEditWindow: FC<Props> = ({groups, onClose, order}) => {
                                                 }}>CLOSE
                                                 </button>
                                                 <button className="add-group-button" type="button"
-                                                        onClick={handleAddGroup}
-                                                        disabled={!groupText.trim()}>ADD
+                                                        onClick={handleAddGroup}>ADD
                                                 </button>
                                             </div>
                                         </label>
