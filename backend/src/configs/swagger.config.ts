@@ -287,7 +287,8 @@ const idParam: OpenAPIV3.ParameterObject = {
 
 const errorResponses = {
   BadRequest: {
-    description: "Validation error.",
+    description:
+      'Validation error, or "Invalid value or id in the request" (malformed id or value). Duplicate values return "A record with this value already exists" (or a more specific message).',
     content: {
       "application/json": { schema: { $ref: "#/components/schemas/Error" } },
     },
@@ -491,7 +492,9 @@ export const openApiDocument: OpenAPIV3.Document = {
           group: {
             type: "string",
             nullable: true,
-            description: "Group ObjectId, or null to unset.",
+            pattern: "^[0-9a-fA-F]{24}$",
+            description:
+              'ObjectId of an existing group (404 "Group not found" otherwise), or null to unset.',
           },
         },
       },
@@ -690,6 +693,8 @@ export const openApiDocument: OpenAPIV3.Document = {
       post: {
         tags: ["Auth"],
         summary: "Set a new password using a recovery token",
+        description:
+          "After the password is set, all of the user's previously issued tokens are revoked, so old access and refresh tokens stop working (`401`) and the user has to sign in again.",
         parameters: [
           {
             name: "token",
@@ -739,11 +744,13 @@ export const openApiDocument: OpenAPIV3.Document = {
           {
             name: "page",
             in: "query",
+            description: "Positive integer; fractional values return 400.",
             schema: { type: "integer", minimum: 1, default: 1 },
           },
           {
             name: "pageSize",
             in: "query",
+            description: "Positive integer; fractional values return 400.",
             schema: { type: "integer", minimum: 1, default: 10 },
           },
         ],
@@ -845,6 +852,8 @@ export const openApiDocument: OpenAPIV3.Document = {
       patch: {
         tags: ["Users"],
         summary: "Toggle a user's role between admin and manager (admin only)",
+        description:
+          "All of the user's existing tokens are revoked, so the user has to sign in again; their old access and refresh tokens stop working immediately (`401`).",
         security: [{ bearerAuth: [] }],
         parameters: [idParam],
         responses: {
@@ -982,11 +991,13 @@ export const openApiDocument: OpenAPIV3.Document = {
           {
             name: "pageSize",
             in: "query",
+            description: "Positive integer; fractional values return 400.",
             schema: { type: "integer", minimum: 1, default: 25 },
           },
           {
             name: "page",
             in: "query",
+            description: "Positive integer; fractional values return 400.",
             schema: { type: "integer", minimum: 1, default: 1 },
           },
           ...orderQueryParameters,
@@ -1080,7 +1091,7 @@ export const openApiDocument: OpenAPIV3.Document = {
         summary:
           "Update an order (restricted to the assigned manager, if one is set)",
         description:
-          "Status and manager rules: an order with status `New` (or no status) stays unassigned. It becomes `In work` and is assigned to the current manager only if at least one field actually changes. Setting the status back to `New` clears the manager. If the order is assigned to another manager, the request is rejected with `403` — this applies to admins too.",
+          "Only the fields you send are validated and changed. Status and manager rules: an unassigned order (no manager) of any status is assigned to the current manager if at least one field actually changes (a `New` or empty status becomes `In work`, other statuses are kept); if nothing changes, the order is returned as is and stays unassigned. Setting the status to `New` or `null` clears the manager. If the order is assigned to another manager, the request is rejected with `403` — this applies to admins too. Two managers acting on the same unassigned order at once: only the first succeeds, the other gets `403`.",
         security: [{ bearerAuth: [] }],
         parameters: [idParam],
         requestBody: {
@@ -1100,7 +1111,9 @@ export const openApiDocument: OpenAPIV3.Document = {
               },
             },
           },
-          "400": errorResponses.BadRequest,
+          "400": errorWith(
+            'Validation error (for example an invalid `group` id, `sum` outside 0–500000, `age` outside 2–100), or "Invalid value or id in the request" for a malformed id.',
+          ),
           "401": errorResponses.Unauthorized,
           "403": errorWith(
             'Account is blocked, or the order is assigned to another manager ("No has permission"). Applies to admins too.',

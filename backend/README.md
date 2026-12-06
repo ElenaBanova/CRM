@@ -58,7 +58,7 @@ Example: a `PATCH /orders/:id` request first goes through the `router` (`order.r
 1. Leads (orders) are created from outside the system, e.g. by a lead-capture form calling the public `POST /orders`; managers then work them through the API.
 2. An admin creates manager accounts (`POST /users`) and generates an activation / password-recovery link, which they pass to the manager through any channel (email, Telegram, etc.).
 3. A manager logs in (`POST /auth/sign-in`) and receives a token pair: `accessToken` (short-lived, sent with every request) and `refreshToken` (long-lived, only used to get a new `accessToken` once the old one expires).
-4. A manager sees the list of orders (`GET /orders`). A new order (status `New` or empty) is not assigned to anyone. It becomes "claimed" (status `In work`, assigned to that manager) only when the manager actually changes one of its fields or leaves a comment; after that no other manager can edit or comment on it.
+4. A manager sees the list of orders (`GET /orders`). An unassigned order (no manager) is claimed by the first manager who changes one of its fields or leaves a comment, regardless of its status: the order is assigned to that manager, a `New` (or empty) status becomes `In work`, and after that no other manager can edit or comment on it. Setting the status back to `New` releases the order.
 5. An order moves through statuses: `New → In work → Agree / Disagree / Dubbing`.
 6. Every interaction with an order can be logged as a comment.
 
@@ -144,7 +144,9 @@ Middleware chain (file `src/middlewares/auth.middleware.ts`):
     - `"Invalid email or password"` — wrong credentials **or** an account that has not been activated yet (the same message on purpose, so the API does not reveal whether such an account exists);
     - `"Invalid or expired token"` — an activation/recovery link that has already been used, has expired, or is invalid. These links are one-time: they are signed with the user's current password hash, so setting a password invalidates the link (`"Invalid or expired link"` if the link cannot be parsed at all).
 3. `isAdmin` — used wherever the `admin` role specifically is required.
-4. `managerValid` (orders only; `PATCH /orders/:id` and `POST /orders/:id`) — if an order is already assigned to a manager, only that manager can edit it or comment on it; anyone else gets `403 "No has permission"`. An unassigned order (status `New` or empty) belongs to nobody: the first manager who actually changes one of its fields or leaves a comment claims it (status becomes `In work`). The same ownership rule is also enforced in the service layer (`OrderService.assertCanModify`, `403 "Order is assigned to another manager"`). This rule applies to all roles: an admin cannot modify another manager's order either.
+4. `managerValid` (orders only; `PATCH /orders/:id` and `POST /orders/:id`) — if an order is already assigned to a manager, only that manager can edit it or comment on it; anyone else gets `403 "No has permission"`. An unassigned order (no manager, any status) belongs to nobody: the first manager who actually changes one of its fields or leaves a comment claims it (a `New` or empty status becomes `In work`; other statuses are kept). The claim is atomic, so if two managers act at the same time, only one succeeds and the other gets `403 "Order is assigned to another manager"`. The same ownership rule is also enforced in the service layer (`OrderService.assertCanModify`, `403 "Order is assigned to another manager"`). This rule applies to all roles: an admin cannot modify another manager's order either.
+
+**Token revocation:** when a user sets a new password (activation or password recovery) or when an admin changes the user's role (`PATCH /users/:id/role-update`), all of that user's existing tokens are revoked (the `revoked` flag on the token record), so old access and refresh tokens stop working immediately (`401 "Invalid token."`) and the user has to sign in again. Token records are kept (not deleted) because the last-login time is derived from them.
 
 Two roles (`src/enums/role.enum.ts`):
 
@@ -191,7 +193,7 @@ Base URL without Docker: `http://localhost:<PORT>` (routes are mounted with no `
 
 | Method | Path                     | Access | Request body |
 | --- |--------------------------| --- | --- |
-| GET | `/users` | admin only | query: `page`, `pageSize` (paginated) |
+| GET | `/users` | admin only | query: `page`, `pageSize` (paginated; both must be positive integers, otherwise `400`) |
 | POST | `/users`                 | admin only | `{ name, surname, email }` (all required) |
 | GET | `/users/:id`             | admin only | — |
 | PATCH | `/users/:id`             | admin only | `{ name?, surname?, email? }` |
@@ -199,7 +201,7 @@ Base URL without Docker: `http://localhost:<PORT>` (routes are mounted with no `
 | PATCH | `/users/:id/:action` | admin only, can't block yourself | — (`:action` is `ban` or `unban`; sets the `blockUser` flag accordingly) |
 
 > Email must be unique: `POST /users` and `PATCH /users/:id` return `400 "A user with this email already exists"` if the email is already taken. In the admin panel this is shown as "A manager with this email already exists."
-> `GET /users` is paginated (`page`, `pageSize` query parameters). The response has the shape `{ totalItems, totalPages, prevPage, nextPage, data, totalStatistic }`, default `pageSize` is `10`. The current admin is always returned first on the first page; the remaining users follow in descending `_id` order. Each user also includes:
+> `GET /users` is paginated (`page`, `pageSize` query parameters; both must be positive integers, e.g. `page=1.5` returns `400`). The response has the shape `{ totalItems, totalPages, prevPage, nextPage, data, totalStatistic }`, default `pageSize` is `10`. The current admin is always returned first on the first page; the remaining users follow in descending `_id` order. Each user also includes:
 > - `rowNumber` — the user's sequential number (based on creation order, stays the same regardless of the page);
 > - `lastLogin` — date of the user's most recent login (`null` if they have never logged in);
 > - `statistic` — the user's order counts: `{ total, new, inWork, agree, disagree, dubbing }`.
@@ -225,17 +227,19 @@ Base URL without Docker: `http://localhost:<PORT>` (routes are mounted with no `
 | GET | `/orders/excel` | authenticated | same filters, no pagination (used for `.xlsx` export) |
 | POST | `/orders` | **public** (no token) | creates a lead (used by the external lead-capture form); `name` and `phone` are required, other fields are optional | |
 | GET | `/orders/:id` | authenticated | a single order |
-| PATCH | `/orders/:id` | the assigned manager (or any manager, if the order is unassigned) | updates order fields. An unassigned order is claimed (`In work`, assigned to you) only when at least one field actually changes; setting the status back to `New` releases it |
+| PATCH | `/orders/:id` | the assigned manager (or any manager, if the order is unassigned) | updates order fields (only the fields you send are validated and changed, so existing data that no longer matches the current rules does not block saving other fields). An unassigned order of any status is claimed (assigned to you; a `New` or empty status becomes `In work`) only when at least one field actually changes; setting the status back to `New` releases it |
 | GET | `/orders/:id/comments` | authenticated | list of comments on the order |
-| POST | `/orders/:id` | the assigned manager (or any manager, if the order is unassigned) | **creates a comment**, not an update. The first comment on an unassigned `New` order claims it (status `In work`). The comment is trimmed, must be 1–100 characters; a whitespace-only comment is rejected with `400` |
+| POST | `/orders/:id` | the assigned manager (or any manager, if the order is unassigned) | **creates a comment**, not an update. The first comment on an unassigned order (any status) claims it (a `New` or empty status becomes `In work`). The comment is trimmed, must be 1–100 characters; a whitespace-only comment is rejected with `400` |
 
-Query parameters for `GET /orders` and `GET /orders/excel`: `pageSize`, `page` (only for `/orders`), `name`, `surname`, `email`, `phone`, `age`, `course`, `course_format`, `course_type`, `status`, `group` (group name), `manager`, `dateFrom`, `dateTo`, `order` (sort field, see `OrderQueryOrderEnum` below; prefix with `-` for descending order, e.g. `-created_at`).
+Query parameters for `GET /orders` and `GET /orders/excel`: `pageSize`, `page` (only for `/orders`; both must be positive integers, e.g. `page=1.5` returns `400`), `name`, `surname`, `email`, `phone`, `age`, `course`, `course_format`, `course_type`, `status`, `group` (group name), `manager`, `dateFrom`, `dateTo`, `order` (sort field, see `OrderQueryOrderEnum` below; prefix with `-` for descending order, e.g. `-created_at`).
 
 Sorting by `group` and `manager` is done by the group name and the manager's full name (as shown in the UI), not by their ids.
 
 `dateFrom` / `dateTo` are ISO dates (a `created_at` range). Every order in the response also includes `managerInfo` (the assigned manager's full name, empty if unassigned) and `groupName` (empty if no group), so the client does not need extra requests to resolve them.
 
 Numeric order fields are validated on `POST /orders` and `PATCH /orders/:id`: `sum` and `already_paid` must be between `0` and `500000`, and `age` between `2` and `100`. Negative values are rejected with `400`.
+
+An invalid id or value (for example a malformed `group`/`manager` id) and a duplicate unique value return `400` with a descriptive message instead of `500`. A `group` in `PATCH /orders/:id` must be a 24-character hex id of an existing group (`404 "Group not found"` otherwise) or `null` to clear it.
 
 ## Enum Reference (Allowed Values)
 
