@@ -24,7 +24,17 @@ app.use(
   "*",
   (err: ApiError, req: Request, res: Response, next: NextFunction) => {
     let status = err.status || 500;
-    const message = err.message ?? "Something went wrong";
+    let message = err.message ?? "Something went wrong";
+    const e = err as unknown as { name?: string; code?: number };
+
+    if (e.name === "CastError") {
+      status = 400;
+      message = "Invalid value or id in the request";
+    } else if (e.code === 11000) {
+      status = 400;
+      message = "A record with this value already exists";
+    }
+
     res.status(status).json({ status, message });
   },
 );

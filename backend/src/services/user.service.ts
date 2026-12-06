@@ -9,6 +9,7 @@ import {
   IUserQuery,
   IUsersWithIndexAndLastLogin,
 } from "../interfaces/user.interface";
+import { tokenRepository } from "../repositories/token.repository";
 import { userRepository } from "../repositories/user.repository";
 
 class UserService {
@@ -79,11 +80,14 @@ class UserService {
       throw new ApiError("User not found", StatusCodesEnum.BAD_REQUEST);
     }
 
-    if (user.role === RoleEnum.ADMIN) {
-      return await userRepository.updateById(id, { role: RoleEnum.MANAGER });
-    }
+    const newRole =
+      user.role === RoleEnum.ADMIN ? RoleEnum.MANAGER : RoleEnum.ADMIN;
 
-    return await userRepository.updateById(id, { role: RoleEnum.ADMIN });
+    const updated = await userRepository.updateById(id, { role: newRole });
+
+    await tokenRepository.revokeAllByUserId(id);
+
+    return updated;
   }
 
   public async blockUnblockUser(

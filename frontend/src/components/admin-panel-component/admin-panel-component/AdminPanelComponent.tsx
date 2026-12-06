@@ -72,7 +72,7 @@ const AdminPanelComponent: FC<Props> = ({me, managers, statistic, activateURL, r
 
         params.delete('activate');
         params.delete('recovery');
-        router.push(`/adminPanel?${params.toString()}`);
+        router.replace(`/adminPanel?${params.toString()}`, {scroll: false});
     }, [activateURL, recoveryURL])
 
     const toggleCreateManager = () => {
@@ -90,7 +90,7 @@ const AdminPanelComponent: FC<Props> = ({me, managers, statistic, activateURL, r
             params.set(key, value);
         }
 
-        router.push(`/adminPanel?${params.toString()}`);
+        router.push(`/adminPanel?${params.toString()}`, {scroll: false});
     }
 
     const toggleBunUnbanManager = async (value: string, action: string) => {

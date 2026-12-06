@@ -12,6 +12,13 @@ class TokenRepository {
     }
     return Token.findOne(param);
   }
+
+  public async revokeAllByUserId(userId: string): Promise<void> {
+    await Token.updateMany(
+      { _userId: userId, revoked: { $ne: true } },
+      { revoked: true },
+    );
+  }
 }
 
 export const tokenRepository = new TokenRepository();

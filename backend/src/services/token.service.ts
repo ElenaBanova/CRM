@@ -101,8 +101,8 @@ class TokenService {
     token: string,
     type: TokenTypeEnum,
   ): Promise<boolean> {
-    const iTokenPromise = await tokenRepository.findByParams({ [type]: token });
-    return !!iTokenPromise;
+    const found = await tokenRepository.findByParams({ [type]: token });
+    return !!found && !found.revoked;
   }
 }
 

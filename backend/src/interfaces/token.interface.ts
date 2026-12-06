@@ -6,6 +6,7 @@ interface IToken extends IBase {
   accessToken: string;
   refreshToken: string;
   _userId: string;
+  revoked?: boolean;
 }
 
 type ITokenDTO = Pick<IToken, "accessToken" | "refreshToken" | "_userId">;

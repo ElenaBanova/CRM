@@ -15,23 +15,41 @@ type OrderFormFields = 'group' | 'name' | 'surname' | 'email' | 'phone' |
 const orderEdit = async (prevState: unknown, formData: FormData) => {
     const id = formData.get('id') as string;
 
-    const data: Record<OrderFormFields, FormDataEntryValue | null> = {
-        group: formData.get('group') || null,
-        name: formData.get('name'),
-        surname: formData.get('surname'),
-        email: formData.get('email'),
-        phone: formData.get('phone'),
-        age: formData.get('age'),
-        status: formData.get('status') || null,
-        sum: formData.get('sum'),
-        already_paid: formData.get('already_paid'),
-        course: formData.get('course') || null,
-        course_format: formData.get('course_format') || null,
-        course_type: formData.get('course_type') || null,
+    const getStr = (key: string): string | null => {
+        const value = formData.get(key);
+        return typeof value === 'string' ? value : null;
+    };
+
+    const data: Record<OrderFormFields, string | null> = {
+        group: getStr('group') || null,
+        name: getStr('name'),
+        surname: getStr('surname'),
+        email: getStr('email'),
+        phone: getStr('phone'),
+        age: getStr('age'),
+        status: getStr('status') || null,
+        sum: getStr('sum'),
+        already_paid: getStr('already_paid'),
+        course: getStr('course') || null,
+        course_format: getStr('course_format') || null,
+        course_type: getStr('course_type') || null,
+    }
+
+    const initial: Partial<Record<OrderFormFields, unknown>> = JSON.parse(
+        (formData.get('initial') as string) || '{}'
+    );
+    const norm = (v: unknown) => (v == null ? '' : String(v).trim().toLowerCase());
+
+    const changed = Object.fromEntries(
+        Object.entries(data).filter(([key, value]) => norm(value) !== norm(initial[key as OrderFormFields]))
+    ) as Partial<typeof data>;
+
+    if (Object.keys(changed).length === 0) {
+        return {success: true};
     }
 
     const cleanedData: IOrderUpdate = Object.fromEntries(
-        Object.entries(data).filter(([_, value]) => {
+        Object.entries(changed).filter(([_, value]) => {
             return value !== '' && value != null;
         })
     );
@@ -51,11 +69,11 @@ const orderEdit = async (prevState: unknown, formData: FormData) => {
             }
         });
 
-        return {errors: errorsByField, values: cleanedData, success: false};
+        return {errors: errorsByField, values: data, success: false};
     }
 
     try {
-        await axiosServer.patch<IOrderPromise>(urls.orders + "/" + id, data)
+        await axiosServer.patch<IOrderPromise>(urls.orders + "/" + id, changed)
         return {success: true}
     } catch (e) {
         if (isRedirectError(e)) throw e;
@@ -71,10 +89,10 @@ const orderEdit = async (prevState: unknown, formData: FormData) => {
         }
 
         if (status === 403) {
-            return { error: "You don't have permission to edit this order. It is assigned to another manager.", values: cleanedData, success: false };
+            return { error: "You don't have permission to edit this order. It is assigned to another manager.", values: data, success: false };
         }
 
-        return {error: 'Unable to save changes, data entered incorrectly.', values: cleanedData, success: false};
+        return {error: 'Unable to save changes, data entered incorrectly.', values: data, success: false};
     }
 }
 

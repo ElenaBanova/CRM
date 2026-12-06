@@ -20,7 +20,7 @@ export class UserValidator {
   });
 
   public static query = joi.object({
-    pageSize: joi.number().min(1).default(10),
-    page: joi.number().min(1).default(1),
+    pageSize: joi.number().integer().min(1).default(10),
+    page: joi.number().integer().min(1).default(1),
   });
 }

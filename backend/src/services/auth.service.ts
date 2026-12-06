@@ -103,6 +103,8 @@ class AuthService {
       password: hashedPassword,
       isActive: true,
     });
+
+    await tokenRepository.revokeAllByUserId(userId);
   }
 }
 

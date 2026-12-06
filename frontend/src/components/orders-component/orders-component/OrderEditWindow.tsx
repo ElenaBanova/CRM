@@ -142,6 +142,12 @@ const OrderEditWindow: FC<Props> = ({groups, onClose, order}) => {
         }
     }
 
+    const val = (field: string, fallback?: string | number | null) => {
+        const v = state?.values?.[field as keyof typeof state.values];
+        if (state?.values) return v == null ? '' : String(v);
+        return fallback ?? '';
+    };
+
     return (
         <div className="order-edit-window" onClick={handleBackdropClick}>
             <Form action={formAction} className="order-edit-form-with-button">
@@ -153,6 +159,12 @@ const OrderEditWindow: FC<Props> = ({groups, onClose, order}) => {
                     <input type="hidden" name="course_format"
                            value={selectedFormat ? selectedFormat.toLowerCase() : ''}/>
                     <input type="hidden" name="course_type" value={selectedType ? selectedType.toLowerCase() : ''}/>
+                    <input type="hidden" name="initial" value={JSON.stringify({
+                        group: order.group, name: order.name, surname: order.surname,
+                        email: order.email, phone: order.phone, age: order.age,
+                        status: order.status, sum: order.sum, already_paid: order.already_paid,
+                        course: order.course, course_format: order.course_format, course_type: order.course_type,
+                    })}/>
                     <label className="edit-label">
                         <div className="edit-label-text">
                             Group
@@ -238,7 +250,7 @@ const OrderEditWindow: FC<Props> = ({groups, onClose, order}) => {
                         <label className="edit-label">
                             <div className="edit-label-text">Name</div>
                             <input className="form-input-edit" type="text"
-                                   name={'name'} defaultValue={order.name}/>
+                                   name={'name'} defaultValue={val('name', order.name)}/>
                         </label>
                         {state?.errors?.name && (
                             <p className="error-message">
@@ -249,7 +261,7 @@ const OrderEditWindow: FC<Props> = ({groups, onClose, order}) => {
                         <label className="edit-label">
                             <div className="edit-label-text">Surname</div>
                             <input className="form-input-edit" type="text"
-                                   name={'surname'} defaultValue={order.surname}/>
+                                   name={'surname'} defaultValue={val('surname', order.surname)}/>
                         </label>
                         {state?.errors?.surname && (
                             <p className="error-message">
@@ -260,7 +272,7 @@ const OrderEditWindow: FC<Props> = ({groups, onClose, order}) => {
                         <label className="edit-label">
                             <div className="edit-label-text">Email</div>
                             <input className="form-input-edit" type="email"
-                                   name={'email'} defaultValue={order.email}/>
+                                   name={'email'} defaultValue={val('email', order.email)}/>
                         </label>
                         {state?.errors?.email && (
                             <p className="error-message">
@@ -271,7 +283,7 @@ const OrderEditWindow: FC<Props> = ({groups, onClose, order}) => {
                         <label className="edit-label">
                             <div className="edit-label-text"> Phone</div>
                             <input className="form-input-edit" type="text"
-                                   name={'phone'} defaultValue={order.phone}/>
+                                   name={'phone'} defaultValue={val('phone', order.phone)}/>
                         </label>
                         {state?.errors?.phone && (
                             <p className="error-message">
@@ -282,7 +294,7 @@ const OrderEditWindow: FC<Props> = ({groups, onClose, order}) => {
                         <label className="edit-label">
                             <div className="edit-label-text">Age</div>
                             <input className="form-input-edit" type="number"
-                                   name={'age'} defaultValue={order.age}/>
+                                   name={'age'} defaultValue={val('age', order.age)}/>
                         </label>
                         {state?.errors?.age && (
                             <p className="error-message">
@@ -336,7 +348,7 @@ const OrderEditWindow: FC<Props> = ({groups, onClose, order}) => {
                         <label className="edit-label">
                             <div className="edit-label-text">Sum</div>
                             <input className="form-input-edit" type="number" min="0"
-                                   name={'sum'} defaultValue={order.sum}/>
+                                   name={'sum'} defaultValue={val('sum', order.sum)}/>
                         </label>
                         {state?.errors?.sum && (
                             <p className="error-message">
@@ -347,7 +359,7 @@ const OrderEditWindow: FC<Props> = ({groups, onClose, order}) => {
                         <label className="edit-label">
                             <div className="edit-label-text">Already paid</div>
                             <input className="form-input-edit" type="number" min="0"
-                                   name={'already_paid'} defaultValue={order.already_paid}/>
+                                   name={'already_paid'} defaultValue={val('already_paid', order.already_paid)}/>
                         </label>
                         {state?.errors?.already_paid && (
                             <p className="error-message">

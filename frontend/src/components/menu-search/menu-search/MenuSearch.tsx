@@ -28,7 +28,7 @@ const MenuSearch: FC<Props> = ({groups, query, userId}) => {
     const searchParams = useSearchParams();
     const params = new URLSearchParams(searchParams);
     const pendingParams = useRef<Record<string, string>>({});
-    const [isChecked, setIsChecked] = useState(false);
+    const isChecked = searchParams.get('manager') === userId;
     const [inputValues, setInputValue] = useState({
         name: searchParams.get('name') || '',
         surname: searchParams.get('surname') || '',
@@ -104,10 +104,7 @@ const MenuSearch: FC<Props> = ({groups, query, userId}) => {
         if (query.group) {
             setSelectedGroup(query.group);
         }
-        if (query.manager) {
-            setIsChecked(query.manager === userId);
-        }
-    }, [query, userId]);
+    }, [query]);
 
     const handleInputChange = (key: string, value: string) => {
         if (value === 'delete') {
@@ -154,37 +151,31 @@ const MenuSearch: FC<Props> = ({groups, query, userId}) => {
         pendingParams.current[key] = value;
         flushParams();
     };
-    // const handleInput = useDebouncedCallback((key: string, value: string) => {
-    //     const prevValue = searchParams.get(key) as string;
-    //
-    //     if (prevValue?.length > 0 && value === '') {
-    //         params.delete(key);
-    //     } else {
-    //         if (value === '') {
-    //             params.delete(key);
-    //         } else {
-    //             params.set(key, value);
-    //         }
-    //     }
-    //
-    //     router.push(`${urls.orders}?${params.toString()}`);
-    // }, 300)
+
+    useEffect(() => {
+        if (Object.keys(pendingParams.current).length > 0) return;
+
+        setInputValue((prev) => {
+            const next = {...prev};
+            (Object.keys(prev) as (keyof typeof prev)[]).forEach((key) => {
+                const fromUrl = searchParams.get(key) ?? '';
+                if (prev[key].trim() !== fromUrl) {
+                    next[key] = fromUrl;
+                }
+            });
+            return next;
+        });
+    }, [searchParams]);
 
     const handleCheckbox = useCallback((key: string, value: string) => {
 
         if (key === 'manager') {
-            if (value === '') {
+            if (value === '' || isChecked) {
                 params.delete(key);
-                setIsChecked(false);
             } else {
-                if (isChecked) {
-                    params.delete(key);
-                } else {
-                    params.set(key, value);
-                }
-                setIsChecked(!isChecked);
+                params.set(key, value);
             }
-        } else {
+        }  else {
             if (value === '') {
                 params.delete(key);
             } else {

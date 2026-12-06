@@ -56,12 +56,19 @@ export class OrderValidator {
     sum: this.sum.allow(""),
     already_paid: this.already_paid.allow(""),
     status: this.status.allow(null),
-    group: joi.string().allow(null),
+    group: joi
+      .string()
+      .trim()
+      .pattern(/^[0-9a-fA-F]{24}$/)
+      .messages({
+        "string.pattern.base": "Invalid group: must be a 24-character hex id",
+      })
+      .allow(null),
   });
 
   public static query = joi.object({
-    pageSize: joi.number().min(1).default(25),
-    page: joi.number().min(1).default(1),
+    pageSize: joi.number().integer().min(1).default(25),
+    page: joi.number().integer().min(1).default(1),
     name: joi.string().trim().allow(""),
     surname: joi.string().trim().allow(""),
     email: joi.string().trim().allow(""),

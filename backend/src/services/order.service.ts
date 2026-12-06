@@ -124,6 +124,18 @@ class OrderService {
       }
     }
 
+    if (!orderInDB.manager) {
+      const toNew =
+        orderNew.status === null || orderNew.status === StatusOrdersEnum.NEW;
+
+      if (!toNew) {
+        if (!this.hasChanges(orderInDB, orderNew)) {
+          return orderInDB;
+        }
+        return await this.claim(id, userId, orderNew);
+      }
+    }
+
     if (orderNew.status !== orderInDB.status) {
       if (
         orderNew.status === null ||
