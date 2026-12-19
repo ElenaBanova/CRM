@@ -89,22 +89,12 @@ const MenuSearch: FC<Props> = ({groups, query, userId}) => {
     } = useDropdown();
 
     useEffect(() => {
-        if (query.course) {
-            setSelectedCourse(query.course);
-        }
-        if (query.course_format) {
-            setSelectedFormat(query.course_format);
-        }
-        if (query.course_type) {
-            setSelectedType(query.course_type);
-        }
-        if (query.status) {
-            setSelectedStatus(query.status);
-        }
-        if (query.group) {
-            setSelectedGroup(query.group);
-        }
-    }, [query]);
+        setSelectedCourse(searchParams.get('course') ?? '');
+        setSelectedFormat(searchParams.get('course_format') ?? '');
+        setSelectedType(searchParams.get('course_type') ?? '');
+        setSelectedStatus(searchParams.get('status') ?? '');
+        setSelectedGroup(searchParams.get('group') ?? '');
+    }, [searchParams]);
 
     const handleInputChange = (key: string, value: string) => {
         if (value === 'delete') {
@@ -202,23 +192,18 @@ const MenuSearch: FC<Props> = ({groups, query, userId}) => {
         }
         if (searchParams.get('course_format')) {
             handleCheckbox('course_format', '');
-            setSelectedFormat('');
         }
         if (searchParams.get('course_type')) {
             handleCheckbox('course_type', '');
-            setSelectedType('');
         }
         if (searchParams.get('course')) {
             handleCheckbox('course', '');
-            setSelectedCourse('');
         }
         if (searchParams.get('status')) {
             handleCheckbox('status', '');
-            setSelectedStatus('');
         }
         if (searchParams.get('group')) {
             handleCheckbox('group', '');
-            setSelectedGroup('');
         }
         if (searchParams.get('manager')) {
             handleCheckbox('manager', '');
@@ -244,6 +229,12 @@ const MenuSearch: FC<Props> = ({groups, query, userId}) => {
         if (searchParams.get("dateTo")) {
             handleInputChange('dateTo', 'delete');
         }
+
+        setSelectedCourse('');
+        setSelectedFormat('');
+        setSelectedType('');
+        setSelectedStatus('');
+        setSelectedGroup('');
     }
 
     const onClickForExcel = async () => {

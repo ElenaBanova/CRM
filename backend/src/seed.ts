@@ -18,9 +18,9 @@ const ADMIN_PASSWORD = "admin";
 const seed = async () => {
   await mongoose.connect(config.MONGO_URI);
 
-  const exists = await User.exists({ email: ADMIN_EMAIL });
+  const existing = await User.findOne({ email: ADMIN_EMAIL });
 
-  if (!exists) {
+  if (!existing) {
     await User.create({
       name: "Admin",
       surname: "Admin",
@@ -30,6 +30,12 @@ const seed = async () => {
       isActive: true,
     });
     console.log(`Admin created: ${ADMIN_EMAIL} / ${ADMIN_PASSWORD}`);
+  } else if (existing.role !== RoleEnum.ADMIN || !existing.isActive) {
+    await User.updateOne(
+      { _id: existing._id },
+      { role: RoleEnum.ADMIN, isActive: true },
+    );
+    console.log(`Admin restored: ${ADMIN_EMAIL} (role: admin, active)`);
   } else {
     console.log("Admin already exists, nothing to do");
   }

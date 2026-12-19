@@ -35,7 +35,7 @@ The project is set up as an ESM module (`"type": "module"` in `package.json`), s
 ```
 backend/src/
 ├── main.ts            Entry point: Express setup, MongoDB connection, server startup
-├── seed.ts            One-off script: creates the administrator (admin@gmail.com / admin)
+├── seed.ts            One-off script: creates the administrator (admin@gmail.com / admin) or restores its admin role and active status if they were changed
 ├── configs/            Configuration (environment variables, the Swagger document)
 ├── routers/            Map a URL + HTTP method to a controller (plus the middleware chain)
 ├── controllers/        Parse the request (req) and shape the response (res); no business logic
@@ -93,6 +93,7 @@ cp .env.example .env
 cd backend
 npm run seed
 # optional: npm run seed:demo — the administrator plus 3 groups and 60 demo orders (added only if there are no orders yet).
+# Running `npm run seed` again is safe: if admin@gmail.com already exists, it is not duplicated, but its role is set back to `admin` and the account is activated if needed (the password is not changed).
 
 # 5. Start the server in dev mode
 npm start
@@ -150,10 +151,10 @@ Middleware chain (file `src/middlewares/auth.middleware.ts`):
 
 Two roles (`src/enums/role.enum.ts`):
 
-| Role | Can do |
-| --- | --- |
-| `admin` | create/update users, change roles, block/unblock accounts, generate activation and password-recovery links, view all orders, manage groups. Cannot update or comment on an order assigned to another manager (the ownership rule applies to admins too) |
-| `manager` | work with orders (view, claim, comment, update status) within the restrictions described above |
+| Role | Can do                                                                                                                                                                                                                                                                                                                                                                 |
+| --- |------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `admin` | create/update users, change roles, block/unblock accounts, generate activation and password-recovery links, view all orders, manage groups. An admin cannot change their own role (`403`), so the system keeps at least the admin who performs the change. Cannot update or comment on an order assigned to another manager (the ownership rule applies to admins too) |
+| `manager` | work with orders (view, claim, comment, update status) within the restrictions described above                                                                                                                                                                                                                                                                         |
 
 ## Swagger — Interactive API Documentation
 
@@ -197,7 +198,7 @@ Base URL without Docker: `http://localhost:<PORT>` (routes are mounted with no `
 | POST | `/users`                 | admin only | `{ name, surname, email }` (all required) |
 | GET | `/users/:id`             | admin only | — |
 | PATCH | `/users/:id`             | admin only | `{ name?, surname?, email? }` |
-| PATCH | `/users/:id/role-update` | admin only | — (toggles role admin ⇄ manager) |
+| PATCH | `/users/:id/role-update` | admin only | — (toggles role admin ⇄ manager; an admin cannot change their own role: `403`) |
 | PATCH | `/users/:id/:action` | admin only, can't block yourself | — (`:action` is `ban` or `unban`; sets the `blockUser` flag accordingly) |
 
 > Email must be unique: `POST /users` and `PATCH /users/:id` return `400 "A user with this email already exists"` if the email is already taken. In the admin panel this is shown as "A manager with this email already exists."

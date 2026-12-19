@@ -853,7 +853,7 @@ export const openApiDocument: OpenAPIV3.Document = {
         tags: ["Users"],
         summary: "Toggle a user's role between admin and manager (admin only)",
         description:
-          "All of the user's existing tokens are revoked, so the user has to sign in again; their old access and refresh tokens stop working immediately (`401`).",
+          "Toggles the role between `admin` and `manager`. An admin cannot change their own role (`403`), so the system always keeps at least the admin who performs the change. All of the user's existing tokens are revoked, so the user has to sign in again; their old access and refresh tokens stop working immediately (`401`).",
         security: [{ bearerAuth: [] }],
         parameters: [idParam],
         responses: {
@@ -867,7 +867,9 @@ export const openApiDocument: OpenAPIV3.Document = {
           },
           "400": errorResponses.BadRequest,
           "401": errorResponses.Unauthorized,
-          "403": errorResponses.Forbidden,
+          "403": errorWith(
+            'Not an admin, or an attempt to change your own role ("You cannot change your own role").',
+          ),
         },
       },
     },

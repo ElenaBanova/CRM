@@ -52,7 +52,8 @@ class UserController {
   public async roleUpdate(req: Request, res: Response, next: NextFunction) {
     try {
       const { id } = req.params;
-      const data = await userService.roleUpdate(id);
+      const { userId } = res.locals.tokenPayload as ITokenPayload;
+      const data = await userService.roleUpdate(id, userId);
       res.status(StatusCodesEnum.OK).json(data);
     } catch (e) {
       next(e);

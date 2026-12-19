@@ -74,7 +74,14 @@ class UserService {
     }
   }
 
-  public async roleUpdate(id: string): Promise<IUser> {
+  public async roleUpdate(id: string, adminId: string): Promise<IUser> {
+    if (id === adminId) {
+      throw new ApiError(
+        "You cannot change your own role",
+        StatusCodesEnum.FORBIDDEN,
+      );
+    }
+
     const user = await userRepository.getById(id);
     if (!user) {
       throw new ApiError("User not found", StatusCodesEnum.BAD_REQUEST);
