@@ -19,13 +19,13 @@ const PaginationOrders: FC<Props> = ({totalPages}) => {
         useEffect(() => {
             if (page > totalPages) {
                 params.set("page", `1`);
-                router.push(`${pathname}?${params.toString()}`)
+                router.replace(`${pathname}?${params.toString()}`)
             }
         }, [totalPages]);
 
         if (!searchParams.get('page')) {
             params.set("page", `1`);
-            router.push(`${pathname}?${params.toString()}`)
+            router.replace(`${pathname}?${params.toString()}`)
         }
 
         const generatePageButtons = () => {

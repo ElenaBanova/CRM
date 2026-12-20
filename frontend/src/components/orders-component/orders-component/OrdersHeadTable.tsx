@@ -16,7 +16,7 @@ const OrdersHeadTable = () => {
         if (!orderParams) {
             params.set("order", `-_id`);
             const url = `${urls.orders}?${params.toString()}`;
-            router.push(url);
+            router.replace(url);
         }
     }, [orderParams]);
 
@@ -27,6 +27,8 @@ const OrdersHeadTable = () => {
         } else {
             params.set("order", key);
         }
+
+        params.set("page", "1");
 
         const url = `${urls.orders}?${params.toString()}`;
         router.push(url);

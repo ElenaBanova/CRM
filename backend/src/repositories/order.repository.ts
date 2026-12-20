@@ -1,5 +1,6 @@
-import { FilterQuery, Types } from "mongoose";
+import { QueryFilter, Types } from "mongoose";
 
+import { StatusOrdersEnum } from "../enums/status-orders.enum";
 import {
   IOrder,
   IOrderCreate,
@@ -9,6 +10,11 @@ import {
   IResponseOrders,
 } from "../interfaces/order.interface";
 import { Order } from "../models/order.model";
+
+type OrderFilter = QueryFilter<Omit<IOrder, "group" | "manager">> & {
+  group?: Types.ObjectId;
+  manager?: Types.ObjectId;
+};
 
 class OrderRepository {
   private readonly lookupSortFields: Record<string, string> = {
@@ -68,7 +74,7 @@ class OrderRepository {
 
   public async getAll(query: IOrderQuery): Promise<IResponseOrders> {
     const skip = query.pageSize * (query.page - 1);
-    const filterObject: FilterQuery<IOrder> = {};
+    const filterObject: OrderFilter = {};
     const escapeRegex = (item: string) => {
       return item.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     };
@@ -108,7 +114,7 @@ class OrderRepository {
         filterObject.$or = [
           { status: { $regex: query.status, $options: "i" } },
           { status: null },
-          { status: "" },
+          { status: "" as unknown as StatusOrdersEnum },
         ];
       } else {
         filterObject.status = { $regex: `^${query.status}$`, $options: "i" };
@@ -163,7 +169,7 @@ class OrderRepository {
   public getAllForExcel(
     query: Partial<IOrderQuery>,
   ): Promise<IOrderWithIndex[]> {
-    const filterObjectExcel: FilterQuery<IOrder> = {};
+    const filterObjectExcel: OrderFilter = {};
     const escapeRegex = (item: string) => {
       return item.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     };
@@ -215,7 +221,7 @@ class OrderRepository {
         filterObjectExcel.$or = [
           { status: { $regex: query.status, $options: "i" } },
           { status: null },
-          { status: "" },
+          { status: "" as unknown as StatusOrdersEnum },
         ];
       } else {
         filterObjectExcel.status = {
@@ -272,7 +278,7 @@ class OrderRepository {
   }
 
   public updateById(id: string, order: IOrderUpdate): Promise<IOrder> {
-    return Order.findByIdAndUpdate(id, order, { new: true });
+    return Order.findByIdAndUpdate(id, order, { returnDocument: "after" });
   }
   public claimById(
     id: string,
@@ -282,7 +288,7 @@ class OrderRepository {
     return Order.findOneAndUpdate(
       { _id: id, $or: [{ manager: null }, { manager: userId }] },
       { ...data, manager: userId },
-      { new: true },
+      { returnDocument: "after" },
     );
   }
 }

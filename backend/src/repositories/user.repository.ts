@@ -132,7 +132,7 @@ class UserRepository {
   }
 
   public updateById(id: string, user: Partial<IUser>): Promise<IUser> {
-    return User.findByIdAndUpdate(id, user, { new: true });
+    return User.findByIdAndUpdate(id, user, { returnDocument: "after" });
   }
 
   public getByEmail(email: string): Promise<IUser> {

@@ -134,6 +134,7 @@ const MenuSearch: FC<Props> = ({groups, query, userId}) => {
         }
 
         pendingParams.current = {};
+        next.set('page', '1');
         router.push(`${urls.orders}?${next.toString()}`);
     }, 300);
 
@@ -173,6 +174,7 @@ const MenuSearch: FC<Props> = ({groups, query, userId}) => {
             }
         }
 
+        params.set('page', '1');
         router.push(`${urls.orders}?${params.toString()}`);
 
     }, [params, isChecked]);

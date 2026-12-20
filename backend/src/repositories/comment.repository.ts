@@ -1,7 +1,6 @@
-import { FilterQuery, Types } from "mongoose";
+import { Types } from "mongoose";
 
 import {
-  IComment,
   ICommentAggregate,
   ICommentCreate,
 } from "../interfaces/comment.interface";
@@ -39,7 +38,7 @@ class CommentRepository {
   }
 
   public getAll(id: string): Promise<ICommentAggregate[]> {
-    const filterObject: FilterQuery<IComment> = {};
+    const filterObject: Record<string, unknown> = {};
     if (id) {
       filterObject._idOrder = new Types.ObjectId(id);
     }

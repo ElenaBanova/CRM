@@ -38,10 +38,17 @@ const orderEdit = async (prevState: unknown, formData: FormData) => {
     const initial: Partial<Record<OrderFormFields, unknown>> = JSON.parse(
         (formData.get('initial') as string) || '{}'
     );
-    const norm = (v: unknown) => (v == null ? '' : String(v).trim().toLowerCase());
+
+    const dropdownFields = ['group', 'status', 'course', 'course_format', 'course_type'];
+
+    const norm = (key: string, v: unknown) => {
+        const text = v == null ? '' : String(v).trim();
+        return dropdownFields.includes(key) ? text.toLowerCase() : text;
+    };
 
     const changed = Object.fromEntries(
-        Object.entries(data).filter(([key, value]) => norm(value) !== norm(initial[key as OrderFormFields]))
+        Object.entries(data).filter(([key, value]) =>
+            norm(key, value) !== norm(key, initial[key as OrderFormFields]))
     ) as Partial<typeof data>;
 
     if (Object.keys(changed).length === 0) {
