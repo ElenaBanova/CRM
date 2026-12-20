@@ -22,6 +22,7 @@ A CRM system for managing course-sales leads ("orders") end to end: capture lead
 - **Comment history** — a per-order activity log so managers can track every interaction with a lead.
 - **Groups** — simple named collections for organizing leads/users.
 - **Excel export** — export the filtered orders list to `.xlsx`.
+- **Filters and pagination** — filters, sorting and search are kept in the URL; changing any of them resets the list to page 1, and the browser's Back button restores the previous state.
 - **Admin-controlled accounts** — only admins create and activate accounts and handle password recovery, by sharing expiring token links through any channel (email, Telegram, etc.).
 
 ## Tech Stack
